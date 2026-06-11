@@ -17,8 +17,8 @@ use errors::{ClientError, ClientResult};
 use limiter::RateLimiter;
 
 use crate::models::{
-    ArtistDto, ArtistListDto, IsrcLookupDto, RecordingDto, RecordingListDto, ReleaseGroupDto,
-    ReleaseGroupListDto, ReleaseDto, ReleaseListDto,
+    ArtistDto, ArtistListDto, DiscIdLookupDto, IsrcLookupDto, RecordingDto, RecordingListDto,
+    ReleaseGroupDto, ReleaseGroupListDto, ReleaseDto, ReleaseListDto,
 };
 
 pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
@@ -230,6 +230,18 @@ impl Client {
         self.get_json(url, config.timeout, config.ua).await
     }
 
+    /// 根据 Disc ID 查询关联发行。
+    pub async fn lookup_discid(
+        &self,
+        discid: impl AsRef<str>,
+        options: options::DiscIdLookupOptions,
+    ) -> ClientResult<DiscIdLookupDto> {
+        let config = self.config.read().await.snapshot();
+        let url = Self::build_discid_lookup_url(&config.base_url, discid.as_ref(), options)?;
+
+        self.get_json(url, config.timeout, config.ua).await
+    }
+
     /// 搜索指定实体类型。
     ///
     /// `entity` 需要是 MusicBrainz `/ws/2/<entity>` 路径中的实体名，例如
@@ -391,6 +403,39 @@ impl Client {
         if let Some(status) = options.status {
             pairs.append_pair("status", status.as_str());
         }
+    }
+
+    fn build_discid_lookup_url(
+        base_url: &Url,
+        discid: &str,
+        options: options::DiscIdLookupOptions,
+    ) -> ClientResult<Url> {
+        let mut url = base_url.clone();
+        url.path_segments_mut()
+            .map_err(|_| ClientError::InvalidUrl(base_url.to_string()))?
+            .pop_if_empty()
+            .extend(["discid", discid]);
+
+        let mut pairs = url.query_pairs_mut();
+
+        if let Some(inc) = options::join_includes(&options.inc) {
+            pairs.append_pair("inc", &inc);
+        }
+
+        if let Some(toc) = options.toc {
+            pairs.append_pair("toc", &toc);
+        }
+
+        if let Some(cdstubs) = options.cdstubs {
+            pairs.append_pair("cdstubs", if cdstubs { "yes" } else { "no" });
+        }
+
+        if options.media_format_all {
+            pairs.append_pair("media-format", "all");
+        }
+
+        drop(pairs);
+        Ok(url)
     }
 
     async fn get_json<T>(&self, url: Url, timeout: Duration, ua: String) -> ClientResult<T>
@@ -722,6 +767,29 @@ mod tests {
         assert_eq!(
             url.as_str(),
             "https://musicbrainz.org/ws/2/isrc/USGF19942501?inc=recordings"
+        );
+    }
+
+    /// 验证 Disc ID 查询 URL。
+    #[test]
+    fn builds_discid_lookup_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_discid_lookup_url(
+            &config.base_url,
+            "-",
+            options::DiscIdLookupOptions::new()
+                .with_toc("1 12 267257 150")
+                .with_cdstubs(false)
+                .with_media_format_all()
+                .with_inc(options::Include::Recordings),
+        )
+        .expect("Disc ID URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/discid/-?inc=recordings&toc=1+12+267257+150&cdstubs=no&media-format=all"
         );
     }
 
