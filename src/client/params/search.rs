@@ -1,6 +1,6 @@
 /// 搜索分页参数。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct Options {
+pub struct SearchOptions {
     /// 返回数量。MusicBrainz 最大支持 100。
     pub limit: Option<u32>,
     /// 起始偏移。
@@ -9,7 +9,7 @@ pub struct Options {
     pub dismax: bool,
 }
 
-impl Options {
+impl SearchOptions {
     /// 创建空搜索参数。
     pub const fn new() -> Self {
         Self {

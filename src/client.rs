@@ -1,8 +1,7 @@
 mod config;
 pub mod errors;
 pub mod limiter;
-pub mod options;
-pub mod search;
+pub mod params;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -95,7 +94,7 @@ impl Client {
     pub async fn search_artists(
         &self,
         query: impl AsRef<str>,
-        options: search::Options,
+        options: params::SearchOptions,
     ) -> ClientResult<ArtistListDto> {
         self.search("artist", query.as_ref(), options).await
     }
@@ -104,7 +103,7 @@ impl Client {
     pub async fn search_releases(
         &self,
         query: impl AsRef<str>,
-        options: search::Options,
+        options: params::SearchOptions,
     ) -> ClientResult<ReleaseListDto> {
         self.search("release", query.as_ref(), options).await
     }
@@ -113,7 +112,7 @@ impl Client {
     pub async fn search_release_groups(
         &self,
         query: impl AsRef<str>,
-        options: search::Options,
+        options: params::SearchOptions,
     ) -> ClientResult<ReleaseGroupListDto> {
         self.search("release-group", query.as_ref(), options).await
     }
@@ -122,7 +121,7 @@ impl Client {
     pub async fn search_recordings(
         &self,
         query: impl AsRef<str>,
-        options: search::Options,
+        options: params::SearchOptions,
     ) -> ClientResult<RecordingListDto> {
         self.search("recording", query.as_ref(), options).await
     }
@@ -131,7 +130,7 @@ impl Client {
     pub async fn lookup_artist(
         &self,
         mbid: impl AsRef<str>,
-        options: options::LookupOptions,
+        options: params::LookupOptions,
     ) -> ClientResult<ArtistDto> {
         self.lookup("artist", mbid.as_ref(), options).await
     }
@@ -140,7 +139,7 @@ impl Client {
     pub async fn lookup_release_group(
         &self,
         mbid: impl AsRef<str>,
-        options: options::LookupOptions,
+        options: params::LookupOptions,
     ) -> ClientResult<ReleaseGroupDto> {
         self.lookup("release-group", mbid.as_ref(), options).await
     }
@@ -149,7 +148,7 @@ impl Client {
     pub async fn lookup_release(
         &self,
         mbid: impl AsRef<str>,
-        options: options::LookupOptions,
+        options: params::LookupOptions,
     ) -> ClientResult<ReleaseDto> {
         self.lookup("release", mbid.as_ref(), options).await
     }
@@ -158,7 +157,7 @@ impl Client {
     pub async fn lookup_recording(
         &self,
         mbid: impl AsRef<str>,
-        options: options::LookupOptions,
+        options: params::LookupOptions,
     ) -> ClientResult<RecordingDto> {
         self.lookup("recording", mbid.as_ref(), options).await
     }
@@ -167,7 +166,7 @@ impl Client {
     pub async fn browse_release_groups_by_artist(
         &self,
         artist_mbid: impl AsRef<str>,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) -> ClientResult<ReleaseGroupListDto> {
         self.browse("release-group", "artist", artist_mbid.as_ref(), options)
             .await
@@ -177,7 +176,7 @@ impl Client {
     pub async fn browse_releases_by_artist(
         &self,
         artist_mbid: impl AsRef<str>,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) -> ClientResult<ReleaseListDto> {
         self.browse("release", "artist", artist_mbid.as_ref(), options)
             .await
@@ -187,7 +186,7 @@ impl Client {
     pub async fn browse_releases_by_release_group(
         &self,
         release_group_mbid: impl AsRef<str>,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) -> ClientResult<ReleaseListDto> {
         self.browse(
             "release",
@@ -202,7 +201,7 @@ impl Client {
     pub async fn browse_recordings_by_artist(
         &self,
         artist_mbid: impl AsRef<str>,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) -> ClientResult<RecordingListDto> {
         self.browse("recording", "artist", artist_mbid.as_ref(), options)
             .await
@@ -212,7 +211,7 @@ impl Client {
     pub async fn browse_recordings_by_release(
         &self,
         release_mbid: impl AsRef<str>,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) -> ClientResult<RecordingListDto> {
         self.browse("recording", "release", release_mbid.as_ref(), options)
             .await
@@ -222,7 +221,7 @@ impl Client {
     pub async fn lookup_isrc(
         &self,
         isrc: impl AsRef<str>,
-        options: options::LookupOptions,
+        options: params::LookupOptions,
     ) -> ClientResult<IsrcLookupDto> {
         let config = self.config.read().await.snapshot();
         let url = Self::build_lookup_url(&config.base_url, "isrc", isrc.as_ref(), options)?;
@@ -234,7 +233,7 @@ impl Client {
     pub async fn lookup_discid(
         &self,
         discid: impl AsRef<str>,
-        options: options::DiscIdLookupOptions,
+        options: params::DiscIdLookupOptions,
     ) -> ClientResult<DiscIdLookupDto> {
         let config = self.config.read().await.snapshot();
         let url = Self::build_discid_lookup_url(&config.base_url, discid.as_ref(), options)?;
@@ -262,7 +261,7 @@ impl Client {
         &self,
         entity: &str,
         query: &str,
-        options: search::Options,
+        options: params::SearchOptions,
     ) -> ClientResult<T>
     where
         T: DeserializeOwned,
@@ -280,7 +279,7 @@ impl Client {
         &self,
         entity: &str,
         mbid: &str,
-        options: options::LookupOptions,
+        options: params::LookupOptions,
     ) -> ClientResult<T>
     where
         T: DeserializeOwned,
@@ -297,7 +296,7 @@ impl Client {
         entity: &str,
         browse_by: &str,
         mbid: &str,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) -> ClientResult<T>
     where
         T: DeserializeOwned,
@@ -312,7 +311,7 @@ impl Client {
         base_url: &Url,
         entity: &str,
         query: &str,
-        options: search::Options,
+        options: params::SearchOptions,
     ) -> ClientResult<Url> {
         let mut url = base_url
             .join(entity)
@@ -342,7 +341,7 @@ impl Client {
         base_url: &Url,
         entity: &str,
         mbid: &str,
-        options: options::LookupOptions,
+        options: params::LookupOptions,
     ) -> ClientResult<Url> {
         let mut url = base_url.clone();
         url.path_segments_mut()
@@ -355,10 +354,10 @@ impl Client {
         Ok(url)
     }
 
-    fn append_lookup_options(url: &mut Url, options: options::LookupOptions) {
+    fn append_lookup_options(url: &mut Url, options: params::LookupOptions) {
         let mut pairs = url.query_pairs_mut();
 
-        if let Some(inc) = options::join_includes(&options.inc) {
+        if let Some(inc) = params::join_includes(&options.inc) {
             pairs.append_pair("inc", &inc);
         }
 
@@ -376,7 +375,7 @@ impl Client {
         entity: &str,
         browse_by: &str,
         mbid: &str,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) -> ClientResult<Url> {
         let mut url = base_url
             .join(entity)
@@ -391,12 +390,12 @@ impl Client {
         url: &mut Url,
         browse_by: &str,
         mbid: &str,
-        options: options::BrowseOptions,
+        options: params::BrowseOptions,
     ) {
         let mut pairs = url.query_pairs_mut();
         pairs.append_pair(browse_by, mbid);
 
-        if let Some(inc) = options::join_includes(&options.inc) {
+        if let Some(inc) = params::join_includes(&options.inc) {
             pairs.append_pair("inc", &inc);
         }
 
@@ -420,7 +419,7 @@ impl Client {
     fn build_discid_lookup_url(
         base_url: &Url,
         discid: &str,
-        options: options::DiscIdLookupOptions,
+        options: params::DiscIdLookupOptions,
     ) -> ClientResult<Url> {
         let mut url = base_url.clone();
         url.path_segments_mut()
@@ -430,7 +429,7 @@ impl Client {
 
         let mut pairs = url.query_pairs_mut();
 
-        if let Some(inc) = options::join_includes(&options.inc) {
+        if let Some(inc) = params::join_includes(&options.inc) {
             pairs.append_pair("inc", &inc);
         }
 
@@ -543,7 +542,7 @@ mod tests {
             &config.base_url,
             "artist",
             "artist:nirvana",
-            search::Options::new().with_limit(10).with_offset(20),
+            params::SearchOptions::new().with_limit(10).with_offset(20),
         )
         .expect("search URL should be created");
 
@@ -563,7 +562,7 @@ mod tests {
             &config.base_url,
             "release",
             "nevermind",
-            search::Options::new().with_limit(250),
+            params::SearchOptions::new().with_limit(250),
         )
         .expect("search URL should be created");
 
@@ -580,7 +579,7 @@ mod tests {
             &config.base_url,
             "recording",
             "smells like teen spirit",
-            search::Options::new().with_dismax(),
+            params::SearchOptions::new().with_dismax(),
         )
         .expect("search URL should be created");
 
@@ -601,8 +600,8 @@ mod tests {
             &config.base_url,
             "artist",
             "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
-            options::LookupOptions::new()
-                .with_incs([options::Include::Aliases, options::Include::ReleaseGroups]),
+            params::LookupOptions::new()
+                .with_incs([params::Include::Aliases, params::Include::ReleaseGroups]),
         )
         .expect("lookup URL should be created");
 
@@ -623,7 +622,7 @@ mod tests {
             &config.base_url,
             "release-group",
             "c9fdb94c-4975-4ed6-a96f-ef6d80bb7738",
-            options::LookupOptions::new().with_release_type(options::ReleaseType::Album),
+            params::LookupOptions::new().with_release_type(params::ReleaseType::Album),
         )
         .expect("lookup URL should be created");
 
@@ -643,7 +642,7 @@ mod tests {
             &config.base_url,
             "release",
             "59211ea4-ffd2-4ad9-9a4e-941d3148024a",
-            options::LookupOptions::new().with_status(options::ReleaseStatus::Official),
+            params::LookupOptions::new().with_status(params::ReleaseStatus::Official),
         )
         .expect("lookup URL should be created");
 
@@ -663,9 +662,9 @@ mod tests {
             &config.base_url,
             "recording",
             "b9ad642e-b012-41c7-b72a-42cf4911f9ff",
-            options::LookupOptions::new()
-                .with_inc(options::Include::ArtistCredits)
-                .with_inc(options::Include::Isrcs),
+            params::LookupOptions::new()
+                .with_inc(params::Include::ArtistCredits)
+                .with_inc(params::Include::Isrcs),
         )
         .expect("lookup URL should be created");
 
@@ -686,8 +685,8 @@ mod tests {
             "release-group",
             "artist",
             "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
-            options::BrowseOptions::new()
-                .with_inc(options::Include::ArtistCredits)
+            params::BrowseOptions::new()
+                .with_inc(params::Include::ArtistCredits)
                 .with_limit(10)
                 .with_offset(20),
         )
@@ -711,9 +710,9 @@ mod tests {
             "release",
             "artist",
             "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
-            options::BrowseOptions::new()
-                .with_release_type(options::ReleaseType::Album)
-                .with_status(options::ReleaseStatus::Official),
+            params::BrowseOptions::new()
+                .with_release_type(params::ReleaseType::Album)
+                .with_status(params::ReleaseStatus::Official),
         )
         .expect("browse URL should be created");
 
@@ -734,7 +733,7 @@ mod tests {
             "release",
             "release-group",
             "c9fdb94c-4975-4ed6-a96f-ef6d80bb7738",
-            options::BrowseOptions::new().with_inc(options::Include::Media),
+            params::BrowseOptions::new().with_inc(params::Include::Media),
         )
         .expect("browse URL should be created");
 
@@ -755,7 +754,7 @@ mod tests {
             "recording",
             "artist",
             "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
-            options::BrowseOptions::new().with_inc(options::Include::Isrcs),
+            params::BrowseOptions::new().with_inc(params::Include::Isrcs),
         )
         .expect("browse URL should be created");
 
@@ -776,7 +775,7 @@ mod tests {
             "recording",
             "release",
             "59211ea4-ffd2-4ad9-9a4e-941d3148024a",
-            options::BrowseOptions::new().with_limit(250),
+            params::BrowseOptions::new().with_limit(250),
         )
         .expect("browse URL should be created");
 
@@ -796,7 +795,7 @@ mod tests {
             &config.base_url,
             "isrc",
             "USGF19942501",
-            options::LookupOptions::new().with_inc(options::Include::Recordings),
+            params::LookupOptions::new().with_inc(params::Include::Recordings),
         )
         .expect("lookup URL should be created");
 
@@ -815,11 +814,11 @@ mod tests {
         let url = Client::build_discid_lookup_url(
             &config.base_url,
             "-",
-            options::DiscIdLookupOptions::new()
+            params::DiscIdLookupOptions::new()
                 .with_toc("1 12 267257 150")
                 .with_cdstubs(false)
                 .with_media_format_all()
-                .with_inc(options::Include::Recordings),
+                .with_inc(params::Include::Recordings),
         )
         .expect("Disc ID URL should be created");
 
@@ -851,7 +850,7 @@ mod tests {
         let client = Client::new();
 
         let response = client
-            .search_artists("artist:nirvana", search::Options::new().with_limit(1))
+            .search_artists("artist:nirvana", params::SearchOptions::new().with_limit(1))
             .await
             .expect("artist search should succeed");
 
@@ -867,7 +866,7 @@ mod tests {
         cloned.set_ua("musicbrainz-rs-test/0.1.0").await;
 
         let response = client
-            .search_artists("artist:nirvana", search::Options::new().with_limit(1))
+            .search_artists("artist:nirvana", params::SearchOptions::new().with_limit(1))
             .await
             .expect("artist search should succeed");
 
@@ -883,7 +882,7 @@ mod tests {
             .search::<ArtistListDto>(
                 "not-found",
                 "artist:nirvana",
-                search::Options::new().with_limit(1),
+                params::SearchOptions::new().with_limit(1),
             )
             .await
             .expect_err("invalid endpoint should fail");
