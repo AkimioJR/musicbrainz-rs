@@ -177,8 +177,10 @@ pub struct PlaceDto {
 #[serde(default)]
 pub struct RecordingDto {
     pub id: Option<Mbid>,
+    pub score: Option<u32>,
     pub title: Option<String>,
     pub length: Option<u32>,
+    pub video: Option<bool>,
     pub disambiguation: Option<String>,
     pub annotation: Option<String>,
     #[serde(rename = "artist-credit")]
