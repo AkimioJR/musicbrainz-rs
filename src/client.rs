@@ -1,3 +1,4 @@
+mod config;
 pub mod errors;
 pub mod limiter;
 pub mod search;
@@ -8,31 +9,15 @@ use std::time::Duration;
 use reqwest::Method;
 use reqwest::Url;
 use serde::de::DeserializeOwned;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, RwLock};
 
+use config::Config;
 use errors::{ClientError, ClientResult};
 use limiter::RateLimiter;
 
 use crate::models::{ArtistListDto, RecordingListDto, ReleaseGroupListDto, ReleaseListDto};
 
-/// MusicBrainz Web Service v2 默认地址。
-pub const DEFAULT_BASE_URL: &str = "https://musicbrainz.org/ws/2/";
-
-/// 默认超时时间
-const DEFAULT_TIME_OUT: Duration = Duration::from_secs(20);
-
-/// 默认 User-Agent。
-///
-/// MusicBrainz 官方要求客户端提供可识别的 User-Agent，方便服务端在异常流量
-/// 或兼容性问题出现时联系维护者。
-pub const DEFAULT_UA: &str = concat!(
-    env!("CARGO_PKG_NAME"),
-    "/",
-    env!("CARGO_PKG_VERSION"),
-    " (https://github.com/AkimioJR/",
-    env!("CARGO_PKG_NAME"),
-    ")"
-);
+pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
 
 /// MusicBrainz 异步客户端。
 ///
@@ -42,9 +27,7 @@ pub const DEFAULT_UA: &str = concat!(
 pub struct Client {
     http: reqwest::Client,
     limiter: Arc<Mutex<RateLimiter>>,
-    base_url: Url,
-    timeout: Duration,
-    ua: String,
+    config: Arc<RwLock<Config>>,
 }
 
 impl Default for Client {
@@ -64,25 +47,22 @@ impl Client {
         Self {
             http,
             limiter: Arc::new(Mutex::new(RateLimiter::new(Duration::from_secs(1)))),
-            base_url: Url::parse(DEFAULT_BASE_URL)
-                .expect("default MusicBrainz URL should be valid"),
-            timeout: DEFAULT_TIME_OUT,
-            ua: DEFAULT_UA.to_owned(),
+            config: Arc::new(RwLock::new(Config::default())),
         }
     }
 
-    pub fn with_url(mut self, base_url: impl Into<Url>) -> Self {
-        self.set_baseurl(base_url);
+    pub async fn with_url(self, base_url: impl Into<Url>) -> Self {
+        self.set_baseurl(base_url).await;
         self
     }
 
-    pub fn with_timeout(mut self, timeout: impl Into<Duration>) -> Self {
-        self.set_timeout(timeout);
+    pub async fn with_timeout(self, timeout: impl Into<Duration>) -> Self {
+        self.set_timeout(timeout).await;
         self
     }
 
-    pub fn with_ua(mut self, ua: impl Into<String>) -> Self {
-        self.set_ua(ua);
+    pub async fn with_ua(self, ua: impl Into<String>) -> Self {
+        self.set_ua(ua).await;
         self
     }
 }
@@ -90,18 +70,18 @@ impl Client {
 /// 设置客户端的一些方法
 impl Client {
     /// 设置 base_url
-    pub fn set_baseurl(&mut self, base_url: impl Into<Url>) {
-        self.base_url = base_url.into()
+    pub async fn set_baseurl(&self, base_url: impl Into<Url>) {
+        self.config.write().await.set_base_url(base_url);
     }
 
     /// 设置请求超时时间
-    pub fn set_timeout(&mut self, timeout: impl Into<Duration>) {
-        self.timeout = timeout.into()
+    pub async fn set_timeout(&self, timeout: impl Into<Duration>) {
+        self.config.write().await.set_timeout(timeout);
     }
 
     /// 设置 UserAgent
-    pub fn set_ua(&mut self, ua: impl Into<String>) {
-        self.ua = ua.into()
+    pub async fn set_ua(&self, ua: impl Into<String>) {
+        self.config.write().await.set_ua(ua);
     }
 }
 
@@ -156,21 +136,21 @@ impl Client {
     where
         T: DeserializeOwned,
     {
-        let url = self.build_search_url(entity, query, options)?;
+        let config = self.config.read().await.snapshot();
+        let url = Self::build_search_url(&config.base_url, entity, query, options)?;
 
-        self.get_json(url).await
+        self.get_json(url, config.timeout, config.ua).await
     }
 
     fn build_search_url(
-        &self,
+        base_url: &Url,
         entity: &str,
         query: &str,
         options: search::Options,
     ) -> ClientResult<Url> {
-        let mut url = self
-            .base_url
+        let mut url = base_url
             .join(entity)
-            .map_err(|_| ClientError::InvalidUrl(format!("{}{}", self.base_url, entity)))?;
+            .map_err(|_| ClientError::InvalidUrl(format!("{}{}", base_url, entity)))?;
 
         {
             let mut pairs = url.query_pairs_mut();
@@ -188,7 +168,7 @@ impl Client {
         Ok(url)
     }
 
-    async fn get_json<T>(&self, url: Url) -> ClientResult<T>
+    async fn get_json<T>(&self, url: Url, timeout: Duration, ua: String) -> ClientResult<T>
     where
         T: DeserializeOwned,
     {
@@ -201,8 +181,8 @@ impl Client {
         let response = self
             .http
             .request(method.clone(), url)
-            .timeout(self.timeout)
-            .header("User-Agent", &self.ua)
+            .timeout(timeout)
+            .header("User-Agent", ua)
             .header("Accept", "application/json")
             .send()
             .await
@@ -249,14 +229,15 @@ mod tests {
     #[test]
     fn builds_search_url() {
         let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
 
-        let url = client
-            .build_search_url(
-                "artist",
-                "artist:nirvana",
-                search::Options::new().with_limit(10).with_offset(20),
-            )
-            .expect("search URL should be created");
+        let url = Client::build_search_url(
+            &config.base_url,
+            "artist",
+            "artist:nirvana",
+            search::Options::new().with_limit(10).with_offset(20),
+        )
+        .expect("search URL should be created");
 
         assert_eq!(
             url.as_str(),
@@ -268,14 +249,15 @@ mod tests {
     #[test]
     fn caps_search_limit_at_100() {
         let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
 
-        let url = client
-            .build_search_url(
-                "release",
-                "nevermind",
-                search::Options::new().with_limit(250),
-            )
-            .expect("search URL should be created");
+        let url = Client::build_search_url(
+            &config.base_url,
+            "release",
+            "nevermind",
+            search::Options::new().with_limit(250),
+        )
+        .expect("search URL should be created");
 
         assert!(url.as_str().contains("limit=100"));
     }
@@ -284,6 +266,22 @@ mod tests {
     #[tokio::test]
     async fn searches_artists_from_musicbrainz() {
         let client = Client::new();
+
+        let response = client
+            .search_artists("artist:nirvana", search::Options::new().with_limit(1))
+            .await
+            .expect("artist search should succeed");
+
+        assert!(!response.items.is_empty());
+    }
+
+    /// 验证克隆客户端共享配置，并且配置写入不会破坏后续请求。
+    #[tokio::test]
+    async fn cloned_client_uses_shared_config() {
+        let client = Client::new();
+        let cloned = client.clone();
+
+        cloned.set_ua("musicbrainz-rs-test/0.1.0").await;
 
         let response = client
             .search_artists("artist:nirvana", search::Options::new().with_limit(1))
