@@ -1,6 +1,7 @@
 mod config;
 pub mod errors;
 pub mod limiter;
+pub mod options;
 pub mod search;
 
 use std::sync::Arc;
@@ -225,7 +226,7 @@ impl Client {
 mod tests {
     use super::*;
 
-    /// 验证搜索 URL 会补充 query、fmt、limit 和 offset 参数。
+    /// 验证搜索 URL 会补充 query、limit 和 offset 参数。
     #[test]
     fn builds_search_url() {
         let client = Client::new();
