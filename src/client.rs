@@ -183,6 +183,21 @@ impl Client {
             .await
     }
 
+    /// 根据发行组 MBID 浏览发行列表。
+    pub async fn browse_releases_by_release_group(
+        &self,
+        release_group_mbid: impl AsRef<str>,
+        options: options::BrowseOptions,
+    ) -> ClientResult<ReleaseListDto> {
+        self.browse(
+            "release",
+            "release-group",
+            release_group_mbid.as_ref(),
+            options,
+        )
+        .await
+    }
+
     /// 搜索指定实体类型。
     ///
     /// `entity` 需要是 MusicBrainz `/ws/2/<entity>` 路径中的实体名，例如
@@ -592,6 +607,27 @@ mod tests {
         assert_eq!(
             url.as_str(),
             "https://musicbrainz.org/ws/2/release?artist=5b11f4ce-a62d-471e-81fc-a69a8278c7da&type=album&status=official"
+        );
+    }
+
+    /// 验证按 release-group 浏览 release URL。
+    #[test]
+    fn builds_releases_by_release_group_browse_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_browse_url(
+            &config.base_url,
+            "release",
+            "release-group",
+            "c9fdb94c-4975-4ed6-a96f-ef6d80bb7738",
+            options::BrowseOptions::new().with_inc(options::Include::Media),
+        )
+        .expect("browse URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/release?release-group=c9fdb94c-4975-4ed6-a96f-ef6d80bb7738&inc=media"
         );
     }
 
