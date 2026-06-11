@@ -37,6 +37,7 @@ pub struct AreaDto {
 #[serde(default)]
 pub struct ArtistDto {
     pub id: Option<Mbid>,
+    pub score: Option<u32>,
     pub name: Option<String>,
     #[serde(rename = "sort-name")]
     pub sort_name: Option<String>,
