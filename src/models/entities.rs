@@ -196,6 +196,7 @@ pub struct RecordingDto {
 #[serde(default)]
 pub struct ReleaseDto {
     pub id: Option<Mbid>,
+    pub score: Option<u32>,
     pub title: Option<String>,
     pub status: Option<String>,
     #[serde(rename = "status-id")]
