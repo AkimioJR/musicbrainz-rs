@@ -18,7 +18,7 @@ use limiter::RateLimiter;
 
 use crate::models::{
     ArtistDto, ArtistListDto, DiscIdLookupDto, GenreListDto, IsrcLookupDto, RecordingDto,
-    RecordingListDto, ReleaseGroupDto, ReleaseGroupListDto, ReleaseDto, ReleaseListDto,
+    RecordingListDto, ReleaseDto, ReleaseGroupDto, ReleaseGroupListDto, ReleaseListDto,
 };
 
 pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
@@ -601,10 +601,8 @@ mod tests {
             &config.base_url,
             "artist",
             "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
-            options::LookupOptions::new().with_incs([
-                options::Include::Aliases,
-                options::Include::ReleaseGroups,
-            ]),
+            options::LookupOptions::new()
+                .with_incs([options::Include::Aliases, options::Include::ReleaseGroups]),
         )
         .expect("lookup URL should be created");
 

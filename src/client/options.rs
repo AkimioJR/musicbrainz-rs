@@ -152,7 +152,12 @@ pub(crate) fn join_includes(incs: &[Include]) -> Option<String> {
     if incs.is_empty() {
         None
     } else {
-        Some(incs.iter().map(Include::as_str).collect::<Vec<_>>().join("+"))
+        Some(
+            incs.iter()
+                .map(Include::as_str)
+                .collect::<Vec<_>>()
+                .join("+"),
+        )
     }
 }
 

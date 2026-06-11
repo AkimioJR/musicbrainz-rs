@@ -158,10 +158,9 @@ fn deserializes_core_search_extra_fields() {
     let artist: ArtistDto =
         serde_json::from_str(r#"{ "id": "artist-id", "name": "Nirvana", "score": 100 }"#)
             .expect("artist search JSON 应能反序列化");
-    let release_group: ReleaseGroupDto = serde_json::from_str(
-        r#"{ "id": "release-group-id", "title": "Nevermind", "score": 98 }"#,
-    )
-    .expect("release-group search JSON 应能反序列化");
+    let release_group: ReleaseGroupDto =
+        serde_json::from_str(r#"{ "id": "release-group-id", "title": "Nevermind", "score": 98 }"#)
+            .expect("release-group search JSON 应能反序列化");
     let release: ReleaseDto =
         serde_json::from_str(r#"{ "id": "release-id", "title": "Nevermind", "score": 97 }"#)
             .expect("release search JSON 应能反序列化");
