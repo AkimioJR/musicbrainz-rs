@@ -164,6 +164,10 @@ impl Client {
             if let Some(offset) = options.offset {
                 pairs.append_pair("offset", &offset.to_string());
             }
+
+            if options.dismax {
+                pairs.append_pair("dismax", "true");
+            }
         }
 
         Ok(url)
@@ -261,6 +265,27 @@ mod tests {
         .expect("search URL should be created");
 
         assert!(url.as_str().contains("limit=100"));
+    }
+
+    /// 验证 search 支持 dismax 参数，并且不会追加 fmt=json。
+    #[test]
+    fn builds_search_url_with_dismax() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_search_url(
+            &config.base_url,
+            "recording",
+            "smells like teen spirit",
+            search::Options::new().with_dismax(),
+        )
+        .expect("search URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/recording?query=smells+like+teen+spirit&dismax=true"
+        );
+        assert!(!url.query().unwrap_or_default().contains("fmt=json"));
     }
 
     /// 使用 MusicBrainz 官方接口搜索艺人，验证客户端请求、限流和 JSON 模型可以协同工作。

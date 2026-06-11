@@ -5,6 +5,8 @@ pub struct Options {
     pub limit: Option<u32>,
     /// 起始偏移。
     pub offset: Option<u32>,
+    /// 是否启用 MusicBrainz dismax 搜索模式。
+    pub dismax: bool,
 }
 
 impl Options {
@@ -13,6 +15,7 @@ impl Options {
         Self {
             limit: None,
             offset: None,
+            dismax: false,
         }
     }
 
@@ -25,6 +28,12 @@ impl Options {
     /// 设置起始偏移。
     pub const fn with_offset(mut self, offset: u32) -> Self {
         self.offset = Some(offset);
+        self
+    }
+
+    /// 启用 dismax 搜索模式。
+    pub const fn with_dismax(mut self) -> Self {
+        self.dismax = true;
         self
     }
 }
