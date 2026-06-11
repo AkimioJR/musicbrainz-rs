@@ -45,3 +45,27 @@ impl Include {
         }
     }
 }
+
+/// Release 查询可用的状态过滤。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReleaseStatus {
+    Official,
+    Promotion,
+    Bootleg,
+    PseudoRelease,
+    Withdrawn,
+    Cancelled,
+}
+
+impl ReleaseStatus {
+    pub(crate) const fn as_str(self) -> &'static str {
+        match self {
+            Self::Official => "official",
+            Self::Promotion => "promotion",
+            Self::Bootleg => "bootleg",
+            Self::PseudoRelease => "pseudo-release",
+            Self::Withdrawn => "withdrawn",
+            Self::Cancelled => "cancelled",
+        }
+    }
+}
