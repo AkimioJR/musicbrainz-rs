@@ -208,6 +208,16 @@ impl Client {
             .await
     }
 
+    /// 根据发行 MBID 浏览录音列表。
+    pub async fn browse_recordings_by_release(
+        &self,
+        release_mbid: impl AsRef<str>,
+        options: options::BrowseOptions,
+    ) -> ClientResult<RecordingListDto> {
+        self.browse("recording", "release", release_mbid.as_ref(), options)
+            .await
+    }
+
     /// 搜索指定实体类型。
     ///
     /// `entity` 需要是 MusicBrainz `/ws/2/<entity>` 路径中的实体名，例如
@@ -659,6 +669,27 @@ mod tests {
         assert_eq!(
             url.as_str(),
             "https://musicbrainz.org/ws/2/recording?artist=5b11f4ce-a62d-471e-81fc-a69a8278c7da&inc=isrcs"
+        );
+    }
+
+    /// 验证按 release 浏览 recording URL。
+    #[test]
+    fn builds_recordings_by_release_browse_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_browse_url(
+            &config.base_url,
+            "recording",
+            "release",
+            "59211ea4-ffd2-4ad9-9a4e-941d3148024a",
+            options::BrowseOptions::new().with_limit(250),
+        )
+        .expect("browse URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/recording?release=59211ea4-ffd2-4ad9-9a4e-941d3148024a&limit=100"
         );
     }
 
