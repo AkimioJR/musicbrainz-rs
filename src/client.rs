@@ -17,8 +17,8 @@ use errors::{ClientError, ClientResult};
 use limiter::RateLimiter;
 
 use crate::models::{
-    ArtistDto, ArtistListDto, RecordingDto, RecordingListDto, ReleaseGroupDto, ReleaseGroupListDto,
-    ReleaseDto, ReleaseListDto,
+    ArtistDto, ArtistListDto, IsrcLookupDto, RecordingDto, RecordingListDto, ReleaseGroupDto,
+    ReleaseGroupListDto, ReleaseDto, ReleaseListDto,
 };
 
 pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
@@ -216,6 +216,18 @@ impl Client {
     ) -> ClientResult<RecordingListDto> {
         self.browse("recording", "release", release_mbid.as_ref(), options)
             .await
+    }
+
+    /// 根据 ISRC 查询关联录音。
+    pub async fn lookup_isrc(
+        &self,
+        isrc: impl AsRef<str>,
+        options: options::LookupOptions,
+    ) -> ClientResult<IsrcLookupDto> {
+        let config = self.config.read().await.snapshot();
+        let url = Self::build_lookup_url(&config.base_url, "isrc", isrc.as_ref(), options)?;
+
+        self.get_json(url, config.timeout, config.ua).await
     }
 
     /// 搜索指定实体类型。
@@ -690,6 +702,26 @@ mod tests {
         assert_eq!(
             url.as_str(),
             "https://musicbrainz.org/ws/2/recording?release=59211ea4-ffd2-4ad9-9a4e-941d3148024a&limit=100"
+        );
+    }
+
+    /// 验证 ISRC 查询 URL。
+    #[test]
+    fn builds_isrc_lookup_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_lookup_url(
+            &config.base_url,
+            "isrc",
+            "USGF19942501",
+            options::LookupOptions::new().with_inc(options::Include::Recordings),
+        )
+        .expect("lookup URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/isrc/USGF19942501?inc=recordings"
         );
     }
 
