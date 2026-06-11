@@ -18,7 +18,7 @@ use limiter::RateLimiter;
 
 use crate::models::{
     ArtistDto, ArtistListDto, RecordingListDto, ReleaseGroupDto, ReleaseGroupListDto,
-    ReleaseListDto,
+    ReleaseDto, ReleaseListDto,
 };
 
 pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
@@ -143,6 +143,15 @@ impl Client {
         options: options::LookupOptions,
     ) -> ClientResult<ReleaseGroupDto> {
         self.lookup("release-group", mbid.as_ref(), options).await
+    }
+
+    /// 根据 MBID 查询发行详情。
+    pub async fn lookup_release(
+        &self,
+        mbid: impl AsRef<str>,
+        options: options::LookupOptions,
+    ) -> ClientResult<ReleaseDto> {
+        self.lookup("release", mbid.as_ref(), options).await
     }
 
     /// 搜索指定实体类型。
@@ -401,6 +410,26 @@ mod tests {
         assert_eq!(
             url.as_str(),
             "https://musicbrainz.org/ws/2/release-group/c9fdb94c-4975-4ed6-a96f-ef6d80bb7738?type=album"
+        );
+    }
+
+    /// 验证 release lookup URL 支持 status 参数。
+    #[test]
+    fn builds_release_lookup_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_lookup_url(
+            &config.base_url,
+            "release",
+            "59211ea4-ffd2-4ad9-9a4e-941d3148024a",
+            options::LookupOptions::new().with_status(options::ReleaseStatus::Official),
+        )
+        .expect("lookup URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/release/59211ea4-ffd2-4ad9-9a4e-941d3148024a?status=official"
         );
     }
 
