@@ -226,7 +226,7 @@ impl Client {
         let config = self.config.read().await.snapshot();
         let url = Self::build_lookup_url(&config.base_url, "isrc", isrc.as_ref(), options)?;
 
-        self.get_json(url, config.timeout, config.ua).await
+        self.request(url, config.timeout, config.ua).await
     }
 
     /// 根据 Disc ID 查询关联发行。
@@ -238,7 +238,7 @@ impl Client {
         let config = self.config.read().await.snapshot();
         let url = Self::build_discid_lookup_url(&config.base_url, discid.as_ref(), options)?;
 
-        self.get_json(url, config.timeout, config.ua).await
+        self.request(url, config.timeout, config.ua).await
     }
 
     /// 分页查询 MusicBrainz 流派列表。
@@ -250,7 +250,7 @@ impl Client {
         let config = self.config.read().await.snapshot();
         let url = Self::build_all_genres_url(&config.base_url, limit, offset)?;
 
-        self.get_json(url, config.timeout, config.ua).await
+        self.request(url, config.timeout, config.ua).await
     }
 
     /// 搜索指定实体类型。
@@ -269,7 +269,7 @@ impl Client {
         let config = self.config.read().await.snapshot();
         let url = Self::build_search_url(&config.base_url, entity, query, options)?;
 
-        self.get_json(url, config.timeout, config.ua).await
+        self.request(url, config.timeout, config.ua).await
     }
 
     /// 根据 MBID 查询指定实体类型。
@@ -287,7 +287,7 @@ impl Client {
         let config = self.config.read().await.snapshot();
         let url = Self::build_lookup_url(&config.base_url, entity, mbid, options)?;
 
-        self.get_json(url, config.timeout, config.ua).await
+        self.request(url, config.timeout, config.ua).await
     }
 
     /// 根据已知实体 MBID 浏览关联实体列表。
@@ -304,7 +304,7 @@ impl Client {
         let config = self.config.read().await.snapshot();
         let url = Self::build_browse_url(&config.base_url, entity, browse_by, mbid, options)?;
 
-        self.get_json(url, config.timeout, config.ua).await
+        self.request(url, config.timeout, config.ua).await
     }
 
     fn build_search_url(
@@ -475,7 +475,7 @@ impl Client {
         Ok(url)
     }
 
-    async fn get_json<T>(&self, url: Url, timeout: Duration, ua: String) -> ClientResult<T>
+    async fn request<T>(&self, url: Url, timeout: Duration, ua: String) -> ClientResult<T>
     where
         T: DeserializeOwned,
     {
