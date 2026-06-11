@@ -173,6 +173,16 @@ impl Client {
             .await
     }
 
+    /// 根据艺人 MBID 浏览发行列表。
+    pub async fn browse_releases_by_artist(
+        &self,
+        artist_mbid: impl AsRef<str>,
+        options: options::BrowseOptions,
+    ) -> ClientResult<ReleaseListDto> {
+        self.browse("release", "artist", artist_mbid.as_ref(), options)
+            .await
+    }
+
     /// 搜索指定实体类型。
     ///
     /// `entity` 需要是 MusicBrainz `/ws/2/<entity>` 路径中的实体名，例如
@@ -560,6 +570,29 @@ mod tests {
             "https://musicbrainz.org/ws/2/release-group?artist=5b11f4ce-a62d-471e-81fc-a69a8278c7da&inc=artist-credits&limit=10&offset=20"
         );
         assert!(!url.query().unwrap_or_default().contains("fmt=json"));
+    }
+
+    /// 验证按艺人浏览 release URL 支持 type 和 status 过滤。
+    #[test]
+    fn builds_releases_by_artist_browse_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_browse_url(
+            &config.base_url,
+            "release",
+            "artist",
+            "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+            options::BrowseOptions::new()
+                .with_release_type(options::ReleaseType::Album)
+                .with_status(options::ReleaseStatus::Official),
+        )
+        .expect("browse URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/release?artist=5b11f4ce-a62d-471e-81fc-a69a8278c7da&type=album&status=official"
+        );
     }
 
     /// 使用 MusicBrainz 官方接口搜索艺人，验证客户端请求、限流和 JSON 模型可以协同工作。
