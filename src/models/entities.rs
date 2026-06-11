@@ -230,6 +230,7 @@ pub struct ReleaseDto {
 #[serde(default)]
 pub struct ReleaseGroupDto {
     pub id: Option<Mbid>,
+    pub score: Option<u32>,
     pub title: Option<String>,
     #[serde(rename = "primary-type")]
     pub primary_type: Option<String>,
