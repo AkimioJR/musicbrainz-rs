@@ -16,7 +16,9 @@ use config::Config;
 use errors::{ClientError, ClientResult};
 use limiter::RateLimiter;
 
-use crate::models::{ArtistListDto, RecordingListDto, ReleaseGroupListDto, ReleaseListDto};
+use crate::models::{
+    ArtistDto, ArtistListDto, RecordingListDto, ReleaseGroupListDto, ReleaseListDto,
+};
 
 pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
 
@@ -124,6 +126,15 @@ impl Client {
         self.search("recording", query.as_ref(), options).await
     }
 
+    /// 根据 MBID 查询艺人详情。
+    pub async fn lookup_artist(
+        &self,
+        mbid: impl AsRef<str>,
+        options: options::LookupOptions,
+    ) -> ClientResult<ArtistDto> {
+        self.lookup("artist", mbid.as_ref(), options).await
+    }
+
     /// 搜索指定实体类型。
     ///
     /// `entity` 需要是 MusicBrainz `/ws/2/<entity>` 路径中的实体名，例如
@@ -139,6 +150,24 @@ impl Client {
     {
         let config = self.config.read().await.snapshot();
         let url = Self::build_search_url(&config.base_url, entity, query, options)?;
+
+        self.get_json(url, config.timeout, config.ua).await
+    }
+
+    /// 根据 MBID 查询指定实体类型。
+    ///
+    /// `entity` 需要是 MusicBrainz `/ws/2/<entity>/<mbid>` 路径中的实体名。
+    pub async fn lookup<T>(
+        &self,
+        entity: &str,
+        mbid: &str,
+        options: options::LookupOptions,
+    ) -> ClientResult<T>
+    where
+        T: DeserializeOwned,
+    {
+        let config = self.config.read().await.snapshot();
+        let url = Self::build_lookup_url(&config.base_url, entity, mbid, options)?;
 
         self.get_json(url, config.timeout, config.ua).await
     }
@@ -171,6 +200,39 @@ impl Client {
         }
 
         Ok(url)
+    }
+
+    fn build_lookup_url(
+        base_url: &Url,
+        entity: &str,
+        mbid: &str,
+        options: options::LookupOptions,
+    ) -> ClientResult<Url> {
+        let mut url = base_url.clone();
+        url.path_segments_mut()
+            .map_err(|_| ClientError::InvalidUrl(base_url.to_string()))?
+            .pop_if_empty()
+            .extend([entity, mbid]);
+
+        Self::append_lookup_options(&mut url, options);
+
+        Ok(url)
+    }
+
+    fn append_lookup_options(url: &mut Url, options: options::LookupOptions) {
+        let mut pairs = url.query_pairs_mut();
+
+        if let Some(inc) = options::join_includes(&options.inc) {
+            pairs.append_pair("inc", &inc);
+        }
+
+        if let Some(release_type) = options.release_type {
+            pairs.append_pair("type", release_type.as_str());
+        }
+
+        if let Some(status) = options.status {
+            pairs.append_pair("status", status.as_str());
+        }
     }
 
     async fn get_json<T>(&self, url: Url, timeout: Duration, ua: String) -> ClientResult<T>
@@ -284,6 +346,30 @@ mod tests {
         assert_eq!(
             url.as_str(),
             "https://musicbrainz.org/ws/2/recording?query=smells+like+teen+spirit&dismax=true"
+        );
+        assert!(!url.query().unwrap_or_default().contains("fmt=json"));
+    }
+
+    /// 验证 lookup URL 会补充 inc，且不会追加 fmt=json。
+    #[test]
+    fn builds_artist_lookup_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_lookup_url(
+            &config.base_url,
+            "artist",
+            "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+            options::LookupOptions::new().with_incs([
+                options::Include::Aliases,
+                options::Include::ReleaseGroups,
+            ]),
+        )
+        .expect("lookup URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/artist/5b11f4ce-a62d-471e-81fc-a69a8278c7da?inc=aliases%2Brelease-groups"
         );
         assert!(!url.query().unwrap_or_default().contains("fmt=json"));
     }
