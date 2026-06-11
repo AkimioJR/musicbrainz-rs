@@ -17,7 +17,7 @@ use errors::{ClientError, ClientResult};
 use limiter::RateLimiter;
 
 use crate::models::{
-    ArtistDto, ArtistListDto, RecordingListDto, ReleaseGroupDto, ReleaseGroupListDto,
+    ArtistDto, ArtistListDto, RecordingDto, RecordingListDto, ReleaseGroupDto, ReleaseGroupListDto,
     ReleaseDto, ReleaseListDto,
 };
 
@@ -152,6 +152,15 @@ impl Client {
         options: options::LookupOptions,
     ) -> ClientResult<ReleaseDto> {
         self.lookup("release", mbid.as_ref(), options).await
+    }
+
+    /// 根据 MBID 查询录音详情。
+    pub async fn lookup_recording(
+        &self,
+        mbid: impl AsRef<str>,
+        options: options::LookupOptions,
+    ) -> ClientResult<RecordingDto> {
+        self.lookup("recording", mbid.as_ref(), options).await
     }
 
     /// 搜索指定实体类型。
@@ -430,6 +439,28 @@ mod tests {
         assert_eq!(
             url.as_str(),
             "https://musicbrainz.org/ws/2/release/59211ea4-ffd2-4ad9-9a4e-941d3148024a?status=official"
+        );
+    }
+
+    /// 验证 recording lookup URL 支持常用 include。
+    #[test]
+    fn builds_recording_lookup_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_lookup_url(
+            &config.base_url,
+            "recording",
+            "b9ad642e-b012-41c7-b72a-42cf4911f9ff",
+            options::LookupOptions::new()
+                .with_inc(options::Include::ArtistCredits)
+                .with_inc(options::Include::Isrcs),
+        )
+        .expect("lookup URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/recording/b9ad642e-b012-41c7-b72a-42cf4911f9ff?inc=artist-credits%2Bisrcs"
         );
     }
 
