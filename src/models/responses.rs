@@ -31,119 +31,122 @@ macro_rules! list_response {
     };
 }
 
-list_response!(AreaList, "areas", "area-count", "area-offset", Area);
+list_response!(AreaListDto, "areas", "area-count", "area-offset", AreaDto);
 list_response!(
-    ArtistList,
+    ArtistListDto,
     "artists",
     "artist-count",
     "artist-offset",
-    Artist
+    ArtistDto
 );
 list_response!(
-    CollectionList,
+    CollectionListDto,
     "collections",
     "collection-count",
     "collection-offset",
-    Collection
+    CollectionDto
 );
-list_response!(EventList, "events", "event-count", "event-offset", Event);
-list_response!(GenreList, "genres", "genre-count", "genre-offset", Genre);
 list_response!(
-    InstrumentList,
+    EventListDto,
+    "events",
+    "event-count",
+    "event-offset",
+    EventDto
+);
+list_response!(
+    GenreListDto,
+    "genres",
+    "genre-count",
+    "genre-offset",
+    GenreDto
+);
+list_response!(
+    InstrumentListDto,
     "instruments",
     "instrument-count",
     "instrument-offset",
-    Instrument
+    InstrumentDto
 );
-list_response!(LabelList, "labels", "label-count", "label-offset", Label);
-list_response!(PlaceList, "places", "place-count", "place-offset", Place);
 list_response!(
-    RecordingList,
+    LabelListDto,
+    "labels",
+    "label-count",
+    "label-offset",
+    LabelDto
+);
+list_response!(
+    PlaceListDto,
+    "places",
+    "place-count",
+    "place-offset",
+    PlaceDto
+);
+list_response!(
+    RecordingListDto,
     "recordings",
     "recording-count",
     "recording-offset",
-    Recording
+    RecordingDto
 );
 list_response!(
-    ReleaseList,
+    ReleaseListDto,
     "releases",
     "release-count",
     "release-offset",
-    Release
+    ReleaseDto
 );
 list_response!(
-    ReleaseGroupList,
+    ReleaseGroupListDto,
     "release-groups",
     "release-group-count",
     "release-group-offset",
-    ReleaseGroup
+    ReleaseGroupDto
 );
 list_response!(
-    SeriesList,
+    SeriesListDto,
     "series",
     "series-count",
     "series-offset",
-    Series
+    SeriesDto
 );
-list_response!(UrlList, "urls", "url-count", "url-offset", Url);
-list_response!(WorkList, "works", "work-count", "work-offset", Work);
+list_response!(UrlListDto, "urls", "url-count", "url-offset", UrlDto);
+list_response!(WorkListDto, "works", "work-count", "work-offset", WorkDto);
 
 /// Disc ID 查询响应。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct DiscIdLookup {
+pub struct DiscIdLookupDto {
     pub id: Option<String>,
     pub sectors: Option<u32>,
     pub offsets: Vec<u32>,
     #[serde(rename = "offset-count")]
     pub offset_count: Option<u32>,
-    pub releases: Vec<Release>,
-    pub cdstub: Option<CdStub>,
-}
-
-/// CD stub 信息。
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct CdStub {
-    pub id: Option<String>,
-    pub title: Option<String>,
-    pub artist: Option<String>,
-    pub barcode: Option<String>,
-    pub comment: Option<String>,
-    pub tracks: Vec<CdStubTrack>,
-}
-
-/// CD stub 曲目。
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct CdStubTrack {
-    pub title: Option<String>,
-    pub artist: Option<String>,
-    pub length: Option<u32>,
+    pub releases: Vec<ReleaseDto>,
+    pub cdstub: Option<CdStubDto>,
 }
 
 /// ISRC 查询响应。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct IsrcLookup {
+pub struct IsrcLookupDto {
     pub isrc: Option<String>,
-    pub recordings: Vec<Recording>,
+    pub recordings: Vec<RecordingDto>,
 }
 
 /// ISWC 查询响应。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct IswcLookup {
+pub struct IswcLookupDto {
     pub iswc: Option<String>,
-    pub works: Vec<Work>,
+    pub works: Vec<WorkDto>,
 }
 
 /// 标签提交或查询响应中的实体引用。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct EntityTagResponse {
+pub struct EntityTagResponseDto {
     pub entity: Option<String>,
     pub id: Option<Mbid>,
-    pub tags: Vec<Tag>,
-    pub genres: Vec<GenreTag>,
+    pub tags: Vec<TagDto>,
+    pub genres: Vec<GenreTagDto>,
 }

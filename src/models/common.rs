@@ -13,7 +13,7 @@ pub type JsonValue = Value;
 /// 别名信息。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Alias {
+pub struct AliasDto {
     /// 别名文本。
     pub name: Option<String>,
     /// 排序名。
@@ -40,7 +40,7 @@ pub struct Alias {
 /// 公开标签或流派。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Tag {
+pub struct TagDto {
     /// 投票或出现次数。
     pub count: Option<i64>,
     /// 标签名称。
@@ -48,12 +48,12 @@ pub struct Tag {
 }
 
 /// 流派和 tag 结构一致，但单独命名能让业务代码更直观。
-pub type GenreTag = Tag;
+pub type GenreTagDto = TagDto;
 
 /// 评分。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Rating {
+pub struct RatingDto {
     /// 评分值。
     pub value: Option<f32>,
     /// 评分次数。
@@ -64,7 +64,7 @@ pub struct Rating {
 /// 生命周期。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct LifeSpan {
+pub struct LifeSpanDto {
     /// 开始日期。
     pub begin: Option<PartialDate>,
     /// 结束日期。
@@ -76,7 +76,7 @@ pub struct LifeSpan {
 /// 起止时间段，常见于关系属性。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct DateRange {
+pub struct DateRangeDto {
     /// 开始日期。
     pub begin: Option<PartialDate>,
     /// 结束日期。
@@ -88,7 +88,7 @@ pub struct DateRange {
 /// 文字 annotation。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Annotation {
+pub struct AnnotationDto {
     /// Annotation 内容。
     pub text: Option<String>,
     /// 创建时间。
@@ -98,7 +98,7 @@ pub struct Annotation {
 /// 地理坐标。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Coordinates {
+pub struct CoordinatesDto {
     /// 纬度。
     pub latitude: Option<String>,
     /// 经度。
@@ -108,7 +108,7 @@ pub struct Coordinates {
 /// 分页字段。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Paging {
+pub struct PagingDto {
     /// 总数量。
     pub count: Option<u32>,
     /// 当前偏移。
@@ -118,7 +118,7 @@ pub struct Paging {
 /// 外部标识码。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct ExternalId {
+pub struct ExternalIdDto {
     /// 标识码文本。
     pub id: Option<String>,
 }

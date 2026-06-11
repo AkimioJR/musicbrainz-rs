@@ -9,7 +9,7 @@ use super::entities::*;
 /// MusicBrainz 的关系目标可能是任意实体，因此这里为每种常见目标保留一个可选字段。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Relation {
+pub struct RelationDto {
     /// 关系类型。
     #[serde(rename = "type")]
     pub relation_type: Option<String>,
@@ -35,18 +35,18 @@ pub struct Relation {
     /// 属性值。
     #[serde(rename = "attribute-values")]
     pub attribute_values: Option<Value>,
-    pub area: Option<Box<Area>>,
-    pub artist: Option<Box<Artist>>,
-    pub event: Option<Box<Event>>,
-    pub genre: Option<Box<Genre>>,
-    pub instrument: Option<Box<Instrument>>,
-    pub label: Option<Box<Label>>,
-    pub place: Option<Box<Place>>,
-    pub recording: Option<Box<Recording>>,
-    pub release: Option<Box<Release>>,
+    pub area: Option<Box<AreaDto>>,
+    pub artist: Option<Box<ArtistDto>>,
+    pub event: Option<Box<EventDto>>,
+    pub genre: Option<Box<GenreDto>>,
+    pub instrument: Option<Box<InstrumentDto>>,
+    pub label: Option<Box<LabelDto>>,
+    pub place: Option<Box<PlaceDto>>,
+    pub recording: Option<Box<RecordingDto>>,
+    pub release: Option<Box<ReleaseDto>>,
     #[serde(rename = "release-group")]
-    pub release_group: Option<Box<ReleaseGroup>>,
-    pub series: Option<Box<Series>>,
-    pub url: Option<Box<Url>>,
-    pub work: Option<Box<Work>>,
+    pub release_group: Option<Box<ReleaseGroupDto>>,
+    pub series: Option<Box<SeriesDto>>,
+    pub url: Option<Box<UrlDto>>,
+    pub work: Option<Box<WorkDto>>,
 }

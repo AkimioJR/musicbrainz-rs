@@ -37,7 +37,7 @@ fn deserializes_artist_lookup_common_fields() {
     }
     "#;
 
-    let artist: Artist = serde_json::from_str(json).expect("artist JSON 应能反序列化");
+    let artist: ArtistDto = serde_json::from_str(json).expect("artist JSON 应能反序列化");
 
     assert_eq!(artist.name.as_deref(), Some("Nirvana"));
     assert_eq!(artist.sort_name.as_deref(), Some("Nirvana"));
@@ -128,7 +128,7 @@ fn deserializes_release_lookup_nested_structure() {
     }
     "#;
 
-    let release: Release = serde_json::from_str(json).expect("release JSON 应能反序列化");
+    let release: ReleaseDto = serde_json::from_str(json).expect("release JSON 应能反序列化");
 
     assert_eq!(release.title.as_deref(), Some("Nevermind"));
     assert_eq!(
@@ -166,7 +166,7 @@ fn deserializes_browse_list_response() {
     }
     "#;
 
-    let response: ReleaseList =
+    let response: ReleaseListDto =
         serde_json::from_str(json).expect("release browse JSON 应能反序列化");
 
     assert_eq!(response.count, Some(2));
@@ -186,7 +186,7 @@ fn deserializes_area_iso_codes() {
     }
     "#;
 
-    let area: Area = serde_json::from_str(json).expect("area JSON 应能反序列化");
+    let area: AreaDto = serde_json::from_str(json).expect("area JSON 应能反序列化");
 
     assert_eq!(area.iso_3166_1_codes, vec!["US"]);
 }
@@ -198,32 +198,33 @@ fn official_example_requests_still_deserialize() {
         (
             "https://musicbrainz.org/ws/2/area/45f07934-675a-46d6-a577-6f8637a411b1?inc=aliases&fmt=json",
             |body| {
-                let _: Area = serde_json::from_str(body).expect("area example 应能反序列化");
+                let _: AreaDto = serde_json::from_str(body).expect("area example 应能反序列化");
             },
         ),
         (
             "https://musicbrainz.org/ws/2/artist/5b11f4ce-a62d-471e-81fc-a69a8278c7da?inc=aliases&fmt=json",
             |body| {
-                let _: Artist = serde_json::from_str(body).expect("artist example 应能反序列化");
+                let _: ArtistDto = serde_json::from_str(body).expect("artist example 应能反序列化");
             },
         ),
         (
             "https://musicbrainz.org/ws/2/recording/b9ad642e-b012-41c7-b72a-42cf4911f9ff?inc=artist-credits+isrcs+releases&fmt=json",
             |body| {
-                let _: Recording =
+                let _: RecordingDto =
                     serde_json::from_str(body).expect("recording example 应能反序列化");
             },
         ),
         (
             "https://musicbrainz.org/ws/2/release/59211ea4-ffd2-4ad9-9a4e-941d3148024a?inc=artist-credits+labels+discids+recordings&fmt=json",
             |body| {
-                let _: Release = serde_json::from_str(body).expect("release example 应能反序列化");
+                let _: ReleaseDto =
+                    serde_json::from_str(body).expect("release example 应能反序列化");
             },
         ),
         (
             "https://musicbrainz.org/ws/2/release?label=47e718e1-7ee4-460c-b1cc-1192a841c6e5&offset=12&limit=2&fmt=json",
             |body| {
-                let _: ReleaseList =
+                let _: ReleaseListDto =
                     serde_json::from_str(body).expect("release browse example 应能反序列化");
             },
         ),
