@@ -1,3 +1,5 @@
+use std::fmt;
+
 /// MusicBrainz `inc` 参数。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Include {
@@ -23,9 +25,11 @@ impl Include {
     pub fn raw(value: impl Into<String>) -> Self {
         Self::Raw(value.into())
     }
+}
 
-    pub(crate) fn as_str(&self) -> &str {
-        match self {
+impl fmt::Display for Include {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let value = match self {
             Self::Aliases => "aliases",
             Self::Annotation => "annotation",
             Self::ArtistCredits => "artist-credits",
@@ -42,7 +46,9 @@ impl Include {
             Self::UrlRels => "url-rels",
             Self::WorkRels => "work-rels",
             Self::Raw(value) => value.as_str(),
-        }
+        };
+
+        f.write_str(value)
     }
 }
 
@@ -154,7 +160,7 @@ pub(crate) fn join_includes(incs: &[Include]) -> Option<String> {
     } else {
         Some(
             incs.iter()
-                .map(Include::as_str)
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join("+"),
         )
