@@ -261,7 +261,9 @@ fn deserializes_area_iso_codes() {
 #[tokio::test]
 /// 请求 MusicBrainz 官方 example 地址，避免官方响应模型变化后本地模型没有及时更新。
 async fn official_example_requests_still_deserialize() {
-    let examples: &[(&str, fn(&str))] = &[
+    type ExampleAssert = fn(&str);
+
+    let examples: &[(&str, ExampleAssert)] = &[
         (
             "https://musicbrainz.org/ws/2/area/45f07934-675a-46d6-a577-6f8637a411b1?inc=aliases&fmt=json",
             |body| {
