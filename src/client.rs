@@ -163,6 +163,16 @@ impl Client {
         self.lookup("recording", mbid.as_ref(), options).await
     }
 
+    /// 根据艺人 MBID 浏览发行组列表。
+    pub async fn browse_release_groups_by_artist(
+        &self,
+        artist_mbid: impl AsRef<str>,
+        options: options::BrowseOptions,
+    ) -> ClientResult<ReleaseGroupListDto> {
+        self.browse("release-group", "artist", artist_mbid.as_ref(), options)
+            .await
+    }
+
     /// 搜索指定实体类型。
     ///
     /// `entity` 需要是 MusicBrainz `/ws/2/<entity>` 路径中的实体名，例如
@@ -196,6 +206,23 @@ impl Client {
     {
         let config = self.config.read().await.snapshot();
         let url = Self::build_lookup_url(&config.base_url, entity, mbid, options)?;
+
+        self.get_json(url, config.timeout, config.ua).await
+    }
+
+    /// 根据已知实体 MBID 浏览关联实体列表。
+    pub async fn browse<T>(
+        &self,
+        entity: &str,
+        browse_by: &str,
+        mbid: &str,
+        options: options::BrowseOptions,
+    ) -> ClientResult<T>
+    where
+        T: DeserializeOwned,
+    {
+        let config = self.config.read().await.snapshot();
+        let url = Self::build_browse_url(&config.base_url, entity, browse_by, mbid, options)?;
 
         self.get_json(url, config.timeout, config.ua).await
     }
@@ -252,6 +279,52 @@ impl Client {
 
         if let Some(inc) = options::join_includes(&options.inc) {
             pairs.append_pair("inc", &inc);
+        }
+
+        if let Some(release_type) = options.release_type {
+            pairs.append_pair("type", release_type.as_str());
+        }
+
+        if let Some(status) = options.status {
+            pairs.append_pair("status", status.as_str());
+        }
+    }
+
+    fn build_browse_url(
+        base_url: &Url,
+        entity: &str,
+        browse_by: &str,
+        mbid: &str,
+        options: options::BrowseOptions,
+    ) -> ClientResult<Url> {
+        let mut url = base_url
+            .join(entity)
+            .map_err(|_| ClientError::InvalidUrl(format!("{}{}", base_url, entity)))?;
+
+        Self::append_browse_options(&mut url, browse_by, mbid, options);
+
+        Ok(url)
+    }
+
+    fn append_browse_options(
+        url: &mut Url,
+        browse_by: &str,
+        mbid: &str,
+        options: options::BrowseOptions,
+    ) {
+        let mut pairs = url.query_pairs_mut();
+        pairs.append_pair(browse_by, mbid);
+
+        if let Some(inc) = options::join_includes(&options.inc) {
+            pairs.append_pair("inc", &inc);
+        }
+
+        if let Some(limit) = options.limit {
+            pairs.append_pair("limit", &limit.min(100).to_string());
+        }
+
+        if let Some(offset) = options.offset {
+            pairs.append_pair("offset", &offset.to_string());
         }
 
         if let Some(release_type) = options.release_type {
@@ -462,6 +535,31 @@ mod tests {
             url.as_str(),
             "https://musicbrainz.org/ws/2/recording/b9ad642e-b012-41c7-b72a-42cf4911f9ff?inc=artist-credits%2Bisrcs"
         );
+    }
+
+    /// 验证 browse URL 支持关联实体、分页和 include。
+    #[test]
+    fn builds_release_groups_by_artist_browse_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_browse_url(
+            &config.base_url,
+            "release-group",
+            "artist",
+            "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+            options::BrowseOptions::new()
+                .with_inc(options::Include::ArtistCredits)
+                .with_limit(10)
+                .with_offset(20),
+        )
+        .expect("browse URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/release-group?artist=5b11f4ce-a62d-471e-81fc-a69a8278c7da&inc=artist-credits&limit=10&offset=20"
+        );
+        assert!(!url.query().unwrap_or_default().contains("fmt=json"));
     }
 
     /// 使用 MusicBrainz 官方接口搜索艺人，验证客户端请求、限流和 JSON 模型可以协同工作。
