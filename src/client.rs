@@ -17,7 +17,8 @@ use errors::{ClientError, ClientResult};
 use limiter::RateLimiter;
 
 use crate::models::{
-    ArtistDto, ArtistListDto, RecordingListDto, ReleaseGroupListDto, ReleaseListDto,
+    ArtistDto, ArtistListDto, RecordingListDto, ReleaseGroupDto, ReleaseGroupListDto,
+    ReleaseListDto,
 };
 
 pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
@@ -133,6 +134,15 @@ impl Client {
         options: options::LookupOptions,
     ) -> ClientResult<ArtistDto> {
         self.lookup("artist", mbid.as_ref(), options).await
+    }
+
+    /// 根据 MBID 查询发行组详情。
+    pub async fn lookup_release_group(
+        &self,
+        mbid: impl AsRef<str>,
+        options: options::LookupOptions,
+    ) -> ClientResult<ReleaseGroupDto> {
+        self.lookup("release-group", mbid.as_ref(), options).await
     }
 
     /// 搜索指定实体类型。
@@ -372,6 +382,26 @@ mod tests {
             "https://musicbrainz.org/ws/2/artist/5b11f4ce-a62d-471e-81fc-a69a8278c7da?inc=aliases%2Brelease-groups"
         );
         assert!(!url.query().unwrap_or_default().contains("fmt=json"));
+    }
+
+    /// 验证 release-group lookup URL 支持 type 参数。
+    #[test]
+    fn builds_release_group_lookup_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_lookup_url(
+            &config.base_url,
+            "release-group",
+            "c9fdb94c-4975-4ed6-a96f-ef6d80bb7738",
+            options::LookupOptions::new().with_release_type(options::ReleaseType::Album),
+        )
+        .expect("lookup URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/release-group/c9fdb94c-4975-4ed6-a96f-ef6d80bb7738?type=album"
+        );
     }
 
     /// 使用 MusicBrainz 官方接口搜索艺人，验证客户端请求、限流和 JSON 模型可以协同工作。
