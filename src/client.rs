@@ -17,8 +17,8 @@ use errors::{ClientError, ClientResult};
 use limiter::RateLimiter;
 
 use crate::models::{
-    ArtistDto, ArtistListDto, DiscIdLookupDto, IsrcLookupDto, RecordingDto, RecordingListDto,
-    ReleaseGroupDto, ReleaseGroupListDto, ReleaseDto, ReleaseListDto,
+    ArtistDto, ArtistListDto, DiscIdLookupDto, GenreListDto, IsrcLookupDto, RecordingDto,
+    RecordingListDto, ReleaseGroupDto, ReleaseGroupListDto, ReleaseDto, ReleaseListDto,
 };
 
 pub use config::{DEFAULT_BASE_URL, DEFAULT_TIME_OUT, DEFAULT_UA};
@@ -242,6 +242,18 @@ impl Client {
         self.get_json(url, config.timeout, config.ua).await
     }
 
+    /// 分页查询 MusicBrainz 流派列表。
+    pub async fn all_genres(
+        &self,
+        limit: Option<u32>,
+        offset: Option<u32>,
+    ) -> ClientResult<GenreListDto> {
+        let config = self.config.read().await.snapshot();
+        let url = Self::build_all_genres_url(&config.base_url, limit, offset)?;
+
+        self.get_json(url, config.timeout, config.ua).await
+    }
+
     /// 搜索指定实体类型。
     ///
     /// `entity` 需要是 MusicBrainz `/ws/2/<entity>` 路径中的实体名，例如
@@ -435,6 +447,32 @@ impl Client {
         }
 
         drop(pairs);
+        Ok(url)
+    }
+
+    fn build_all_genres_url(
+        base_url: &Url,
+        limit: Option<u32>,
+        offset: Option<u32>,
+    ) -> ClientResult<Url> {
+        let mut url = base_url.clone();
+        url.path_segments_mut()
+            .map_err(|_| ClientError::InvalidUrl(base_url.to_string()))?
+            .pop_if_empty()
+            .extend(["genre", "all"]);
+
+        {
+            let mut pairs = url.query_pairs_mut();
+
+            if let Some(limit) = limit {
+                pairs.append_pair("limit", &limit.min(100).to_string());
+            }
+
+            if let Some(offset) = offset {
+                pairs.append_pair("offset", &offset.to_string());
+            }
+        }
+
         Ok(url)
     }
 
@@ -791,6 +829,22 @@ mod tests {
             url.as_str(),
             "https://musicbrainz.org/ws/2/discid/-?inc=recordings&toc=1+12+267257+150&cdstubs=no&media-format=all"
         );
+    }
+
+    /// 验证 genre/all URL。
+    #[test]
+    fn builds_all_genres_url() {
+        let client = Client::new();
+        let config = client.config.blocking_read().snapshot();
+
+        let url = Client::build_all_genres_url(&config.base_url, Some(250), Some(50))
+            .expect("genre/all URL should be created");
+
+        assert_eq!(
+            url.as_str(),
+            "https://musicbrainz.org/ws/2/genre/all?limit=100&offset=50"
+        );
+        assert!(!url.query().unwrap_or_default().contains("fmt=json"));
     }
 
     /// 使用 MusicBrainz 官方接口搜索艺人，验证客户端请求、限流和 JSON 模型可以协同工作。
