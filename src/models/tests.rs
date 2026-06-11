@@ -153,6 +153,74 @@ fn deserializes_release_lookup_nested_structure() {
 }
 
 #[test]
+/// 验证核心搜索响应补充字段可以反序列化。
+fn deserializes_core_search_extra_fields() {
+    let artist: ArtistDto =
+        serde_json::from_str(r#"{ "id": "artist-id", "name": "Nirvana", "score": 100 }"#)
+            .expect("artist search JSON 应能反序列化");
+    let release_group: ReleaseGroupDto = serde_json::from_str(
+        r#"{ "id": "release-group-id", "title": "Nevermind", "score": 98 }"#,
+    )
+    .expect("release-group search JSON 应能反序列化");
+    let release: ReleaseDto =
+        serde_json::from_str(r#"{ "id": "release-id", "title": "Nevermind", "score": 97 }"#)
+            .expect("release search JSON 应能反序列化");
+    let recording: RecordingDto = serde_json::from_str(
+        r#"{ "id": "recording-id", "title": "Smells Like Teen Spirit", "score": 96, "video": false }"#,
+    )
+    .expect("recording search JSON 应能反序列化");
+
+    assert_eq!(artist.score, Some(100));
+    assert_eq!(release_group.score, Some(98));
+    assert_eq!(release.score, Some(97));
+    assert_eq!(recording.score, Some(96));
+    assert_eq!(recording.video, Some(false));
+}
+
+#[test]
+/// 验证 release media、track 和 recording 的嵌套结构可以反序列化。
+fn deserializes_release_track_recording_nesting() {
+    let json = r#"
+    {
+      "id": "release-id",
+      "title": "Nevermind",
+      "media": [
+        {
+          "position": 1,
+          "tracks": [
+            {
+              "id": "track-id",
+              "title": "Smells Like Teen Spirit",
+              "recording": {
+                "id": "recording-id",
+                "title": "Smells Like Teen Spirit",
+                "artist-credit": [
+                  {
+                    "name": "Nirvana",
+                    "artist": { "id": "artist-id", "name": "Nirvana" }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+    "#;
+
+    let release: ReleaseDto = serde_json::from_str(json).expect("release JSON 应能反序列化");
+
+    assert_eq!(
+        release.media[0].tracks[0]
+            .recording
+            .as_ref()
+            .and_then(|recording| recording.artist_credit[0].artist.as_ref())
+            .and_then(|artist| artist.name.as_deref()),
+        Some("Nirvana")
+    );
+}
+
+#[test]
 /// 验证 browse 响应中的实体专属分页字段，例如 `release-count` 和 `release-offset`。
 fn deserializes_browse_list_response() {
     let json = r#"
