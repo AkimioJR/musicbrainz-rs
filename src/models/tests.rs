@@ -191,9 +191,9 @@ fn deserializes_area_iso_codes() {
     assert_eq!(area.iso_3166_1_codes, vec!["US"]);
 }
 
-#[test]
+#[tokio::test]
 /// 请求 MusicBrainz 官方 example 地址，避免官方响应模型变化后本地模型没有及时更新。
-fn official_example_requests_still_deserialize() {
+async fn official_example_requests_still_deserialize() {
     let examples: &[(&str, fn(&str))] = &[
         (
             "https://musicbrainz.org/ws/2/area/45f07934-675a-46d6-a577-6f8637a411b1?inc=aliases&fmt=json",
@@ -231,13 +231,13 @@ fn official_example_requests_still_deserialize() {
     ];
 
     for (url, assert_json) in examples {
-        let body = fetch_example(url);
+        let body = fetch_example(url).await;
         assert_json(&body);
     }
 }
 
-fn fetch_example(url: &str) -> String {
-    let client = reqwest::blocking::Client::builder()
+async fn fetch_example(url: &str) -> String {
+    let client = reqwest::Client::builder()
         .user_agent(crate::client::DEFAULT_UA)
         .build()
         .expect("reqwest client 应能创建");
@@ -245,8 +245,10 @@ fn fetch_example(url: &str) -> String {
     client
         .get(url)
         .send()
+        .await
         .and_then(|response| response.error_for_status())
         .unwrap_or_else(|error| panic!("请求 MusicBrainz example 失败：{url}\n{error}"))
         .text()
+        .await
         .expect("MusicBrainz example 响应应为 UTF-8 文本")
 }
