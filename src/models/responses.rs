@@ -21,10 +21,17 @@ macro_rules! list_response {
         #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
         #[serde(default)]
         pub struct $name {
+            /// 匹配的总数量。
+            ///
+            /// Search 响应通常使用实体专属字段名，例如 `artist-count`；部分接口也可能使用 `count`。
             #[serde(rename = $count, alias = "count")]
             pub count: Option<u32>,
+            /// 当前页起始偏移。
+            ///
+            /// Search 响应通常使用实体专属字段名，例如 `artist-offset`；部分接口也可能使用 `offset`。
             #[serde(rename = $offset, alias = "offset")]
             pub offset: Option<u32>,
+            /// 当前页实体列表。
             #[serde(rename = $field)]
             pub items: Vec<$item>,
         }
@@ -116,12 +123,18 @@ list_response!(WorkListDto, "works", "work-count", "work-offset", WorkDto);
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct DiscIdLookupDto {
+    /// Disc ID，根据音频 CD 的 TOC（table of contents）计算。
     pub id: Option<String>,
+    /// 光盘总扇区数。
     pub sectors: Option<u32>,
+    /// 每条音轨的起始扇区偏移。
     pub offsets: Vec<u32>,
+    /// 偏移数量，通常对应曲目数量。
     #[serde(rename = "offset-count")]
     pub offset_count: Option<u32>,
+    /// 匹配到的正式发行列表。
     pub releases: Vec<ReleaseDto>,
+    /// 匹配到的 CD stub 草稿信息。
     pub cdstub: Option<CdStubDto>,
 }
 
@@ -129,7 +142,9 @@ pub struct DiscIdLookupDto {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct IsrcLookupDto {
+    /// ISRC（International Standard Recording Code，国际标准录音编码）。
     pub isrc: Option<String>,
+    /// 使用该 ISRC 的录音列表。
     pub recordings: Vec<RecordingDto>,
 }
 
@@ -137,7 +152,9 @@ pub struct IsrcLookupDto {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct IswcLookupDto {
+    /// ISWC（International Standard Musical Work Code，国际标准音乐作品编码）。
     pub iswc: Option<String>,
+    /// 使用该 ISWC 的作品列表。
     pub works: Vec<WorkDto>,
 }
 
@@ -145,8 +162,12 @@ pub struct IswcLookupDto {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct EntityTagResponseDto {
+    /// 实体类型名称，例如 `artist`、`release`。
     pub entity: Option<String>,
+    /// 实体 MBID。
     pub id: Option<Mbid>,
+    /// 普通标签列表。
     pub tags: Vec<TagDto>,
+    /// 流派标签列表。
     pub genres: Vec<GenreTagDto>,
 }

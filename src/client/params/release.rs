@@ -1,11 +1,17 @@
 /// Release 查询可用的状态过滤。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReleaseStatus {
+    /// 正式发行。
     Official,
+    /// 宣传发行。
     Promotion,
+    /// 非官方发行。
     Bootleg,
+    /// 伪发行，通常是为另一种文字或语言建立的等价版本。
     PseudoRelease,
+    /// 已撤回。
     Withdrawn,
+    /// 已取消。
     Cancelled,
 }
 
@@ -25,19 +31,33 @@ impl ReleaseStatus {
 /// Release 与 release-group 查询可用的类型过滤。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReleaseType {
+    /// 专辑。
     Album,
+    /// 单曲。
     Single,
+    /// EP（extended play，迷你专辑）。
     Ep,
+    /// 广播节目。
     Broadcast,
+    /// 其他类型。
     Other,
+    /// 有声书。
     Audiobook,
+    /// 广播剧或音频剧。
     AudioDrama,
+    /// DJ mix。
     DjMix,
+    /// 访谈。
     Interview,
+    /// 现场录音。
     Live,
+    /// Mixtape 或街头发行。
     Mixtape,
+    /// Remix 发行。
     Remix,
+    /// 原声带。
     Soundtrack,
+    /// 朗读、演讲等 spoken word 作品。
     Spokenword,
 }
 
